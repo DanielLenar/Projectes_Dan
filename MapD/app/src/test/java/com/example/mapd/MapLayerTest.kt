@@ -18,25 +18,25 @@ class MapLayerTest {
         MapLayer.entries.forEach { layer ->
             val tileSource = layer.toTileSource()
             assertNotNull(tileSource)
-            assertNotNull(tileSource.name)
+            assertNotNull(tileSource.name())
         }
     }
 
     @Test
     fun openTopoMapTileSourceNameMatches() {
         val tileSource = MapLayer.OPEN_TOPO_MAP.toTileSource()
-        assertEquals("OpenTopoMap", tileSource.name)
+        assertEquals("OpenTopoMap", tileSource.name())
     }
 
     @Test
     fun osmStandardTileSourceNameMatches() {
         val tileSource = MapLayer.OSM_STANDARD.toTileSource()
-        assertEquals("Mapnik", tileSource.name)
+        assertEquals("Mapnik", tileSource.name())
     }
 
     @Test
     fun cyclOsmTileSourceNameMatches() {
         val tileSource = MapLayer.CYCL_OSM.toTileSource()
-        assertEquals("CyclOSM", tileSource.name)
+        assertEquals("CyclOSM", tileSource.name())
     }
 }

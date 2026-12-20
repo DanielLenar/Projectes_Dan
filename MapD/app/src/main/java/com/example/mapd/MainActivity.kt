@@ -17,7 +17,7 @@ import org.osmdroid.config.Configuration
 class MainActivity : ComponentActivity() {
 
     private val locationPermissionRequest = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) { _ ->
         // Location permissions callback
     }
@@ -32,8 +32,8 @@ class MainActivity : ComponentActivity() {
         locationPermissionRequest.launch(
             arrayOf(
                 Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            )
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ),
         )
 
         enableEdgeToEdge()
@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
             MapDTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = MaterialTheme.colorScheme.background,
                 ) {
                     MainMapScreen()
                 }
