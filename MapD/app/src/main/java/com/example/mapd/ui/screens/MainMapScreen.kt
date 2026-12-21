@@ -1,51 +1,72 @@
 package com.example.mapd.ui.screens
 
+import android.animation.ValueAnimator
+import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.mapd.data.model.MapLayer
 import com.example.mapd.ui.components.LayerSelectionDialog
 import com.example.mapd.ui.components.MapControls
+import com.example.mapd.ui.components.MapScaleBar
 import com.example.mapd.ui.components.MapViewContainer
 import com.example.mapd.ui.components.TopSearchBar
-import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
+import org.osmdroid.views.overlay.mylocation.DirectedLocationOverlay
+import kotlin.math.abs
+
+/**
+ * Smoothly animates map rotation back to 0° (North) without modifying zoom level or center position.
+ */
+private fun animateNorthReset(
+    mapView: MapView,
+    onOrientationUpdated: (Float) -> Unit,
+) {
+    val startAngle = mapView.mapOrientation
+    var diff = -startAngle % 360f
+    if (diff > 180f) diff -= 360f
+    if (diff < -180f) diff += 360f
+
+    ValueAnimator.ofFloat(startAngle, startAngle + diff).apply {
+        duration = 320L
+        interpolator = DecelerateInterpolator()
+        addUpdateListener { anim ->
+            val angle = anim.animatedValue as Float
+            mapView.mapOrientation = angle
+            onOrientationUpdated(angle)
+        }
+        start()
+    }
+}
 
 /**
  * Main screen composable for MapD.
- * Combines the interactive osmdroid MapView with Mapy.cz-style UI elements.
+ * Combines osmdroid MapView with fixed UI scale bar, compass rotation reset, and Mapy controls.
  */
 @Composable
 fun MainMapScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var currentLayer by remember { mutableStateOf(MapLayer.OPEN_TOPO_MAP) }
-    var showLayerDialog by remember { mutableStateOf(false) }
+    var showLayerDialog by remember { mutableStateOf(value = false) }
     var mapViewInstance by remember { mutableStateOf<MapView?>(null) }
-    var selectedLocation by remember { mutableStateOf<GeoPoint?>(null) }
+    var mapOrientation by remember { mutableFloatStateOf(0f) }
+    var currentZoom by remember { mutableDoubleStateOf(11.0) }
+    var currentLatitude by remember { mutableDoubleStateOf(42.0) }
 
     Box(modifier = modifier.fillMaxSize()) {
         // Interactive Topographic Map
@@ -54,87 +75,76 @@ fun MainMapScreen(
             modifier = Modifier.fillMaxSize(),
             onMapViewReady = { map ->
                 mapViewInstance = map
+                mapOrientation = map.mapOrientation
+                currentZoom = map.zoomLevelDouble
+                currentLatitude = map.mapCenter.latitude
             },
-            onMapClick = { point ->
-                selectedLocation = point
-            }
+            onMapOrientationChanged = { orientation ->
+                mapOrientation = orientation
+            },
+            onMapCameraChanged = { zoom, lat ->
+                currentZoom = zoom
+                currentLatitude = lat
+            },
         )
 
-        // Top Search Bar
-        TopSearchBar(
+        // Top Search Bar and Fixed Cartographic Scale Bar
+        Column(
             modifier = Modifier.align(Alignment.TopCenter),
-            onMenuClick = {
-                Toast.makeText(context, "Menú de MapD", Toast.LENGTH_SHORT).show()
-            },
-            onSearchClick = {
-                Toast.makeText(context, "Funció de cerca en desenvolupament", Toast.LENGTH_SHORT).show()
-            },
-            onLayerClick = {
-                showLayerDialog = true
-            }
-        )
+        ) {
+            TopSearchBar(
+                onMenuClick = {
+                    Toast.makeText(context, "Menú de MapD", Toast.LENGTH_SHORT).show()
+                },
+                onSearchClick = {
+                    Toast.makeText(context, "Funció de cerca en desenvolupament", Toast.LENGTH_SHORT).show()
+                },
+                onLayerClick = {
+                    showLayerDialog = true
+                },
+            )
 
-        // Right Map Controls
+            // Fixed Scale Bar anchored under Top Search Bar
+            MapScaleBar(
+                zoomLevel = currentZoom,
+                latitude = currentLatitude,
+                modifier = Modifier
+                    .padding(start = 24.dp, top = 2.dp)
+                    .align(Alignment.Start),
+            )
+        }
+
+        // Bottom-Left Map Controls (Layer Switcher & Compass / My Location)
         MapControls(
+            mapOrientation = mapOrientation,
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .padding(end = 16.dp),
-            onZoomInClick = {
-                mapViewInstance?.controller?.zoomIn()
-            },
-            onZoomOutClick = {
-                mapViewInstance?.controller?.zoomOut()
-            },
+                .align(Alignment.BottomStart)
+                .padding(start = 16.dp, bottom = 28.dp),
             onMyLocationClick = {
                 mapViewInstance?.let { map ->
-                    val myLocationOverlay = map.overlays.filterIsInstance<MyLocationNewOverlay>().firstOrNull()
-                    val location = myLocationOverlay?.myLocation
-                    if (location != null) {
-                        map.controller.animateTo(location)
-                        map.controller.setZoom(15.0)
+                    val isRotated = abs(map.mapOrientation) > 1.0f
+                    if (isRotated) {
+                        // Smoothly animate map rotation back to 0° (North) without changing zoom or position
+                        animateNorthReset(map) { orientation ->
+                            mapOrientation = orientation
+                        }
+                        Toast.makeText(context, "Mapa orientat al Nord", Toast.LENGTH_SHORT).show()
                     } else {
-                        Toast.makeText(context, "Cercant ubicació GPS...", Toast.LENGTH_SHORT).show()
+                        // Already oriented North -> center map on user location
+                        val locationOverlay = map.overlays.asSequence().filterIsInstance<DirectedLocationOverlay>().firstOrNull()
+                        val userGeoPoint = locationOverlay?.location
+                        if (userGeoPoint != null) {
+                            map.controller.animateTo(userGeoPoint)
+                        } else {
+                            Toast.makeText(context, "Cercant ubicació GPS...", Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
             },
             onLayerClick = {
                 showLayerDialog = true
-            }
+            },
         )
-
-        // Bottom Info Panel (Mapy-style Location Card)
-        Card(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                Text(
-                    text = if (selectedLocation != null) "Punt seleccionat al mapa" else "Mapa Topogràfic actiu",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF1B5E20)
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = if (selectedLocation != null) {
-                        "Latitud: %.4f | Longitud: %.4f".format(selectedLocation?.latitude, selectedLocation?.longitude)
-                    } else {
-                        "Capa: ${currentLayer.title}. Fes clic a qualsevol punt del mapa per veure les seves coordenades."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.DarkGray
-                )
-            }
-        }
 
         // Layer Switcher Dialog
         if (showLayerDialog) {
@@ -147,7 +157,7 @@ fun MainMapScreen(
                 },
                 onDismissRequest = {
                     showLayerDialog = false
-                }
+                },
             )
         }
     }
