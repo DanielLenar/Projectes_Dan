@@ -1,52 +1,58 @@
 package com.example.mapd.data.model
 
 import org.osmdroid.tileprovider.tilesource.ITileSource
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 
 /**
- * Enum defining the available tile sources for MapD.
- * Default tile layer is OPEN_TOPO_MAP (OpenStreetMap Topographic).
+ * Enum defining available tile sources for MapD, powered by official Mapy.cz REST API.
  */
 enum class MapLayer(
     val title: String,
-    val description: String
+    val description: String,
 ) {
-    OPEN_TOPO_MAP(
-        title = "Topogràfic (OpenTopoMap)",
-        description = "Mapa amb corbes de nivell, relleu, senderisme i punts d'interès d'alta visibilitat."
+    MAPY_OUTDOOR(
+        title = "Mapy.cz Turística / Senderisme",
+        description = "Mapa turístic oficial de Mapy.cz amb rutes de muntanya, relleu i camins.",
     ),
-    OSM_STANDARD(
-        title = "Estàndard (OpenStreetMap)",
-        description = "Mapa de carrers i ciutats estàndard d'OpenStreetMap."
+    MAPY_BASIC(
+        title = "Mapy.cz Estàndard / Ciutats",
+        description = "Mapa urbà oficial de Mapy.cz amb detalls de carrers i poblacions.",
     ),
-    CYCL_OSM(
-        title = "Cicloturisme i Natura (CyclOSM)",
-        description = "Mapa orientat a activitats a l'aire lliure, ciclisme i rutes."
+    MAPY_AERIAL(
+        title = "Mapy.cz Satèl·lit / Aèria",
+        description = "Imatges satèl·lit d'alta resolució i fotografies aèries de Mapy.cz.",
+    ),
+    ICGC_TOPO(
+        title = "Topogràfic ICGC (Catalunya)",
+        description = "Mapa cartogràfic oficial de l'Institut Cartogràfic i Geològic de Catalunya.",
     );
 
     fun toTileSource(): ITileSource {
+        val apiKey = "eoFYRWc-aAMHefyYYZG-dLWP4c9j3eLD_bg1Wr6stXo"
         return when (this) {
-            OPEN_TOPO_MAP -> XYTileSource(
-                "OpenTopoMap",
-                0, 17, 256, ".png",
-                arrayOf(
-                    "https://a.tile.opentopomap.org/",
-                    "https://b.tile.opentopomap.org/",
-                    "https://c.tile.opentopomap.org/"
-                ),
-                "© OpenTopoMap (CC-BY-SA), OpenStreetMap contributors"
+            MAPY_OUTDOOR -> XYTileSource(
+                "Mapy.cz Tourist",
+                0, 19, 256, ".png?apikey=$apiKey",
+                arrayOf("https://api.mapy.cz/v1/maptiles/outdoor/256/"),
+                "© Mapy.cz, Seznam.cz a.s.",
             )
-            OSM_STANDARD -> TileSourceFactory.MAPNIK
-            CYCL_OSM -> XYTileSource(
-                "CyclOSM",
-                0, 18, 256, ".png",
-                arrayOf(
-                    "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/",
-                    "https://b.tile-cyclosm.openstreetmap.fr/cyclosm/",
-                    "https://c.tile-cyclosm.openstreetmap.fr/cyclosm/"
-                ),
-                "© CyclOSM, OpenStreetMap contributors"
+            MAPY_BASIC -> XYTileSource(
+                "Mapy.cz Basic",
+                0, 19, 256, ".png?apikey=$apiKey",
+                arrayOf("https://api.mapy.cz/v1/maptiles/basic/256/"),
+                "© Mapy.cz, Seznam.cz a.s.",
+            )
+            MAPY_AERIAL -> XYTileSource(
+                "Mapy.cz Aerial",
+                0, 19, 256, ".png?apikey=$apiKey",
+                arrayOf("https://api.mapy.cz/v1/maptiles/aerial/256/"),
+                "© Mapy.cz, Seznam.cz a.s.",
+            )
+            ICGC_TOPO -> XYTileSource(
+                "ICGC Topogràfic",
+                0, 19, 256, ".png",
+                arrayOf("https://geoserveis.icgc.cat/icc_mapesmultibasess/service/u/v/tc5m/wmts/topo/GLOBAL_WEBMERCATOR/"),
+                "© Institut Cartogràfic i Geològic de Catalunya (ICGC)",
             )
         }
     }

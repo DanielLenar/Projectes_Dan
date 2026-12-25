@@ -8,9 +8,9 @@ import org.junit.Test
 class MapLayerTest {
 
     @Test
-    fun defaultLayerIsOpenTopoMap() {
-        val defaultLayer = MapLayer.OPEN_TOPO_MAP
-        assertEquals("Topogràfic (OpenTopoMap)", defaultLayer.title)
+    fun defaultLayerIsMapyOutdoor() {
+        val defaultLayer = MapLayer.MAPY_OUTDOOR
+        assertEquals("Mapy.cz Turística / Senderisme", defaultLayer.title)
     }
 
     @Test
@@ -23,20 +23,20 @@ class MapLayerTest {
     }
 
     @Test
-    fun openTopoMapTileSourceNameMatches() {
-        val tileSource = MapLayer.OPEN_TOPO_MAP.toTileSource()
-        assertEquals("OpenTopoMap", tileSource.name())
+    fun mapyOutdoorTileSourceNameMatches() {
+        val tileSource = MapLayer.MAPY_OUTDOOR.toTileSource()
+        assertEquals("Mapy.cz Tourist", tileSource.name())
     }
 
     @Test
-    fun osmStandardTileSourceNameMatches() {
-        val tileSource = MapLayer.OSM_STANDARD.toTileSource()
-        assertEquals("Mapnik", tileSource.name())
+    fun mapyBasicTileSourceNameMatches() {
+        val tileSource = MapLayer.MAPY_BASIC.toTileSource()
+        assertEquals("Mapy.cz Basic", tileSource.name())
     }
 
     @Test
-    fun cyclOsmTileSourceNameMatches() {
-        val tileSource = MapLayer.CYCL_OSM.toTileSource()
-        assertEquals("CyclOSM", tileSource.name())
+    fun mapyAerialTileSourceNameMatches() {
+        val tileSource = MapLayer.MAPY_AERIAL.toTileSource()
+        assertEquals("Mapy.cz Aerial", tileSource.name())
     }
 }
